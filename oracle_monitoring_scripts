@@ -1,5 +1,268 @@
+========================================
+script 1.Ccheck_tablespace.sql
+=========================================
+
 SELECT
     tablespace_name,
     ROUND(used_percent,2) AS used_percent
 FROM dba_tablespace_usage_metrics
 ORDER BY used_percent DESC;
+
+
+============================================
+Script 2: Active Sessions
+-============================================
+SELECT SID,
+       SERIAL#,
+       USERNAME,
+       STATUS
+FROM V$SESSION
+WHERE STATUS = 'ACTIVE';
+
+===========================================
+3.top_sessions.sql
+==========================================
+
+
+SET LINESIZE 200
+SET PAGESIZE 100
+
+COLUMN username FORMAT A20
+COLUMN machine FORMAT A25
+COLUMN program FORMAT A35
+COLUMN status FORMAT A10
+COLUMN event FORMAT A35
+
+SELECT
+    s.sid,
+    s.serial#,
+    s.username,
+    s.status,
+    s.machine,
+    s.program,
+    s.sql_id,
+    s.event,
+    s.seconds_in_wait
+FROM
+    v$session s
+WHERE
+    s.type = 'USER'
+ORDER BY
+    s.seconds_in_wait DESC;
+
+===============================================
+4. Blocking_sessions.sql
+===============================================
+
+SET LINESIZE 200
+SET PAGESIZE 100
+
+COLUMN blocking_user FORMAT A20
+COLUMN blocked_user FORMAT A20
+COLUMN machine FORMAT A25
+COLUMN program FORMAT A35
+
+SELECT
+    bs.sid              AS blocking_sid,
+    bs.serial#          AS blocking_serial,
+    bs.username         AS blocking_user,
+    ws.sid              AS waiting_sid,
+    ws.serial#          AS waiting_serial,
+    ws.username         AS blocked_user,
+    ws.machine,
+    ws.program,
+    ws.event
+FROM
+    v$session ws,
+    v$session bs
+WHERE
+    ws.blocking_session = bs.sid;
+
+====================================================
+5. Long_running_sessions.sql
+====================================================
+
+SET LINESIZE 200
+SET PAGESIZE 100
+
+COLUMN username FORMAT A20
+COLUMN machine FORMAT A25
+COLUMN program FORMAT A35
+COLUMN sql_id FORMAT A15
+COLUMN status FORMAT A10
+
+SELECT
+    s.sid,
+    s.serial#,
+    s.username,
+    s.status,
+    s.machine,
+    s.program,
+    s.sql_id,
+    ROUND(t.elapsed_seconds/60,2) AS elapsed_minutes
+FROM
+    v$session s,
+    v$session_longops t
+WHERE
+    s.sid = t.sid
+    AND t.sofar <> t.totalwork
+    AND t.totalwork > 0
+ORDER BY
+    elapsed_minutes DESC;
+
+=========================================================
+6. Locked_objects.sql
+========================================================
+
+
+SET LINESIZE 200
+SET PAGESIZE 100
+
+COLUMN owner FORMAT A15
+COLUMN object_name FORMAT A30
+COLUMN object_type FORMAT A20
+COLUMN username FORMAT A20
+COLUMN machine FORMAT A25
+COLUMN program FORMAT A35
+
+SELECT
+    lo.session_id AS sid,
+    s.serial#,
+    s.username,
+    o.owner,
+    o.object_name,
+    o.object_type,
+    s.machine,
+    s.program,
+    DECODE(lo.locked_mode,
+           0, 'None',
+           1, 'Null',
+           2, 'Row-S (SS)',
+           3, 'Row-X (SX)',
+           4, 'Share',
+           5, 'S/Row-X (SSX)',
+           6, 'Exclusive') AS lock_mode
+FROM
+    v$locked_object lo
+JOIN
+    dba_objects o
+ON
+    lo.object_id = o.object_id
+JOIN
+    v$session s
+ON
+    lo.session_id = s.sid
+ORDER BY
+    o.owner,
+    o.object_name;
+
+===================================================
+7. Temp_usage.sql
+===================================================
+
+SET LINESIZE 200
+SET PAGESIZE 100
+
+COLUMN username FORMAT A20
+COLUMN tablespace FORMAT A20
+COLUMN segtype FORMAT A15
+
+SELECT
+    s.sid,
+    s.serial#,
+    s.username,
+    u.tablespace,
+    u.segtype,
+    ROUND(u.blocks * ts.block_size / 1024 / 1024, 2) AS temp_mb
+FROM
+    v$sort_usage u,
+    v$session s,
+    dba_tablespaces ts
+WHERE
+    u.session_addr = s.saddr
+AND u.tablespace = ts.tablespace_name
+ORDER BY
+    temp_mb DESC;
+
+=========================================================
+8.Redo_log_status.sql
+==========================================================
+
+
+SET LINESIZE 200
+SET PAGESIZE 100
+
+COLUMN member FORMAT A60
+COLUMN status FORMAT A12
+COLUMN archived FORMAT A10
+
+SELECT
+    l.group#,
+    l.thread#,
+    l.sequence#,
+    l.bytes / 1024 / 1024 AS size_mb,
+    l.members,
+    l.archived,
+    l.status,
+    lf.member
+FROM
+    v$log l
+JOIN
+    v$logfile lf
+ON
+    l.group# = lf.group#
+ORDER BY
+    l.group#;
+
+============================================
+9. Archive_log_status.sql
+============================================
+
+
+SET LINESIZE 200
+SET PAGESIZE 100
+
+COLUMN NAME FORMAT A70
+COLUMN FIRST_TIME FORMAT A20
+COLUMN COMPLETION_TIME FORMAT A20
+COLUMN STATUS FORMAT A10
+
+SELECT
+    SEQUENCE#,
+    THREAD#,
+    FIRST_TIME,
+    COMPLETION_TIME,
+    APPLIED,
+    ARCHIVED,
+    STATUS,
+    ROUND(BLOCKS * BLOCK_SIZE / 1024 / 1024, 2) AS SIZE_MB,
+    NAME
+FROM
+    V$ARCHIVED_LOG
+ORDER BY
+    SEQUENCE# DESC
+FETCH FIRST 20 ROWS ONLY;
+
+
+============================================
+10. Database_size.sql
+=============================================
+
+
+
+SET LINESIZE 200
+SET PAGESIZE 100
+
+COLUMN DATABASE_NAME FORMAT A15
+COLUMN TOTAL_SIZE_GB FORMAT 999999.99
+
+SELECT
+    d.name AS database_name,
+    ROUND(SUM(df.bytes)/1024/1024/1024,2) AS total_size_gb
+FROM
+    v$database d,
+    dba_data_files df
+GROUP BY
+    d.name;
+
+
