@@ -1,1 +1,44 @@
 
+# Full Database Export
+
+## Purpose
+
+Exports the entire Oracle database, including all user schemas and metadata.
+
+## Syntax
+
+```bash
+expdp system/password@ORCL FULL=Y DIRECTORY=DATA_PUMP_DIR DUMPFILE=full_db_%U.dmp LOGFILE=full_db_export.log
+```
+
+## Example
+
+```bash
+expdp system/Oracle123@PROD FULL=Y DIRECTORY=DATA_PUMP_DIR DUMPFILE=full_db_%U.dmp LOGFILE=full_db_export.log
+```
+
+## Parameters
+
+| Parameter | Description |
+|-----------|-------------|
+| FULL=Y | Exports the complete database |
+| DIRECTORY | Oracle directory object where dump files are written |
+| DUMPFILE | Name of the dump file (`%U` creates multiple files if needed) |
+| LOGFILE | Log file generated during export |
+
+## Sample Output
+
+```
+Export: Release 19.0.0.0.0
+
+Starting "SYSTEM"."SYS_EXPORT_FULL_01":
+Processing object type DATABASE_EXPORT/SCHEMA/TABLE/TABLE_DATA
+
+Job "SYSTEM"."SYS_EXPORT_FULL_01" successfully completed.
+```
+
+## Notes
+
+- Requires the DATAPUMP_EXP_FULL_DATABASE role or equivalent privileges.
+- Ensure sufficient disk space in the DIRECTORY location.
+- Check the log file after completion for warnings or errors.
