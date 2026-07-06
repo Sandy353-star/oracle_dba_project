@@ -1,0 +1,47 @@
+
+This folder contains Oracle SQL scripts for daily DBA administration, monitoring, health checks, and troubleshooting.
+
+## Scripts
+
+| Script | Description |
+|---------|-------------|
+| check_tablespace.sql | Checks tablespace utilization. |
+| top_sessions.sql | Displays active user sessions. |
+| blocking_sessions.sql | Finds blocking and waiting sessions. |
+| locked_objects.sql | Lists locked database objects. |
+| temp_usage.sql | Shows TEMP tablespace usage. |
+| redo_log_status.sql | Displays redo log configuration and status. |
+| archive_log_status.sql | Displays archived redo log information. |
+| database_size.sql | Calculates the total database size. |
+| long_running_sessions.sql | Displays long-running operations. |
+| invalid_objects.sql | Lists invalid database objects. |
+
+## Prerequisites
+
+- Oracle Database 11g or later
+- SQL*Plus or SQLcl
+- Appropriate privileges to query dynamic performance views
+
+## Usage
+
+Connect to the database:
+
+```sql
+sqlplus / as sysdba
+```
+
+Execute a script:
+
+```sql
+@top_sessions.sql
+```
+
+## Notes
+
+- Test scripts in a non-production environment before using them in production.
+- Some scripts require DBA privileges.
+
+## Author
+
+Sandeep Vancha
+Oracle Database Administrator
